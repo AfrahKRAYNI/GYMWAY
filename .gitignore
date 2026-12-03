@@ -1,0 +1,24 @@
+# Java / Maven
+target/
+*.class
+*.jar
+*.log
+
+# React (Node)
+node_modules/
+dist/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Système
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+!.env.example
+*.pem
+*.key
