@@ -1,0 +1,153 @@
+# Déploiement
+
+3 VM Ubuntu sur esx4 (dossier vSphere GymWay), reliées par le réseau privé `LAN PAAS GYMWAY sur ESX4` (vSwitch sans carte physique, isolé des autres groupes).
+
+- gymway-gateway : IP EPISEN en DHCP + 192.168.50.1. NAT 443/8883 vers l'app, sortie internet, DNS, rebond SSH.
+- gymway-infra : 192.168.50.10. PostgreSQL, RabbitMQ, Keycloak (Docker).
+- gymway-app : 192.168.50.20. Traefik, IHM, BFF, microservices (Docker).
+
+## Accès
+
+Seule la gateway est joignable depuis le réseau de l'école. On passe par elle pour les deux autres :
+
+```bash
+ssh gymway@<IP_GATEWAY>
+ssh -J gymway@<IP_GATEWAY> gymway@192.168.50.10   # infra
+ssh -J gymway@<IP_GATEWAY> gymway@192.168.50.20   # app
+```
+
+Pour envoyer les fichiers depuis le PC (exemple pour l'infra) :
+
+```bash
+scp -J gymway@<IP_GATEWAY> -r deploy/vm-infra gymway@192.168.50.10:~/
+```
+
+Sur la VM, enlever les fins de ligne Windows avant d'utiliser les fichiers :
+
+```bash
+find ~/vm-infra -type f -exec sed -i 's/\r$//' {} +
+```
+
+## Réseau (sur chaque VM, depuis la console vSphere)
+
+À faire dans la console et pas en SSH : `netplan apply` peut couper la connexion.
+
+```bash
+sudo hostnamectl set-hostname gymway-infra            # ou gymway-gateway / gymway-app
+echo 'network: {config: disabled}' | sudo tee /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg
+sudo mv /etc/netplan/*.yaml /root/                    # fichiers du template
+sudo nano /etc/netplan/60-gymway.yaml                 # contenu : fichier 60-gymway.yaml de la VM
+sudo chmod 600 /etc/netplan/60-gymway.yaml
+sudo netplan apply
+sudo dpkg-reconfigure openssh-server
+```
+
+Les fichiers réseau du template (`00-installer-config.yaml`, `50-cloud-init.yaml`) contiennent l'adresse MAC du template. Sur un clone, netplan ne trouve pas la carte et renvoie « Cannot find unique matching interface ». D'où le `mv`.
+
+## Gateway
+
+```bash
+sudo cp gateway/99-gymway-routage.conf /etc/sysctl.d/ && sudo sysctl --system
+ 
+sudo apt install -y nftables
+sudo cp gateway/nftables.conf /etc/nftables.conf
+sudo nft -c -f /etc/nftables.conf
+sudo systemctl enable --now nftables
+ 
+sudo mkdir -p /etc/systemd/resolved.conf.d
+sudo cp gateway/gymway-dns.conf /etc/systemd/resolved.conf.d/
+sudo systemctl restart systemd-resolved
+```
+
+L'IP de `ens160` est l'adresse publique du projet (`PUBLIC_URL`). Elle vient du DHCP, donc à revérifier si quelque chose ne marche plus.
+
+## Infra
+
+Depuis `~/vm-infra` :
+
+```bash
+sudo bash systeme/pare-feu.sh
+ 
+# PostgreSQL
+sudo apt install -y postgresql
+PG_CONF=$(ls -d /etc/postgresql/*/main)
+echo "listen_addresses = 'localhost,192.168.50.10'" | sudo tee $PG_CONF/conf.d/gymway.conf
+cat postgres/pg_hba-gymway.conf | sudo tee -a $PG_CONF/pg_hba.conf
+sudo systemctl restart postgresql
+sudo -u postgres psql -c "CREATE USER gymway WITH PASSWORD '<mdp>';"
+sudo -u postgres psql -f postgres/init.sql
+for db in keycloak_db user_db subscription_db planning_db gym_db access_db; do
+  sudo -u postgres psql -c "ALTER DATABASE $db OWNER TO gymway;"
+done
+ 
+# RabbitMQ
+sudo apt install -y rabbitmq-server
+sudo cp rabbitmq/rabbitmq.conf rabbitmq/enabled_plugins /etc/rabbitmq/
+sudo systemctl restart rabbitmq-server
+sudo rabbitmqctl add_user gymway '<mdp>'
+sudo rabbitmqctl set_user_tags gymway administrator
+sudo rabbitmqctl set_permissions -p / gymway '.*' '.*' '.*'
+sudo rabbitmqctl delete_user guest
+ 
+# Keycloak
+sudo apt install -y docker.io docker-compose-v2
+sudo usermod -aG docker $USER      # se reconnecter ensuite
+nano .env                          # voir la liste des variables plus bas
+docker compose up -d
+```
+
+Compte MQTT pour un scanner :
+
+```bash
+sudo rabbitmqctl add_user scanner-salle1 '<mdp>'
+sudo rabbitmqctl set_permissions -p / scanner-salle1 '^(amq\.topic|mqtt-subscription-.*)$' '^(amq\.topic|mqtt-subscription-.*)$' '^(amq\.topic|mqtt-subscription-.*)$'
+```
+
+## App
+
+Depuis `~/vm-app` :
+
+```bash
+sudo apt install -y docker.io docker-compose-v2
+sudo usermod -aG docker $USER      # se reconnecter ensuite
+nano .env
+docker compose up -d --build       # le premier build est long
+```
+
+## Fichiers .env
+
+Pas versionnés. Mots de passe sans espace ni caractère spécial.
+
+Sur les deux VM :
+
+```
+PUBLIC_URL=https://<IP_GATEWAY>
+POSTGRES_USER=gymway
+POSTGRES_PASSWORD=<mdp>
+RABBITMQ_USER=gymway
+RABBITMQ_PASSWORD=<mdp>
+```
+
+En plus sur l'infra :
+
+```
+KEYCLOAK_ADMIN=admin
+KEYCLOAK_ADMIN_PASSWORD=<mdp>
+```
+
+En plus sur l'app :
+
+```
+INFRA_HOST=192.168.50.10
+USER_SERVICE_CLIENT_SECRET=<secret du client user-service dans le realm>
+```
+
+Les identifiants PostgreSQL et RabbitMQ doivent être les mêmes des deux côtés.
+
+## Vérifications
+
+Depuis un poste de l'école :
+
+- `https://<IP_GATEWAY>/` : page d'accueil (certificat auto-signé à accepter)
+- `https://<IP_GATEWAY>/auth/admin` : console Keycloak
+ 
