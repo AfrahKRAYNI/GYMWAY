@@ -1,0 +1,6 @@
+CREATE DATABASE keycloak_db;
+CREATE DATABASE user_db;
+CREATE DATABASE subscription_db;
+CREATE DATABASE planning_db;
+CREATE DATABASE gym_db;
+CREATE DATABASE access_db;
