@@ -1,0 +1,23 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: bff-scanner
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:gymway}
+    password: ${RABBITMQ_PASSWORD}
+
+gymway:
+  services:
+    access: ${ACCESS_SERVICE_URL:http://access-service:8080}
+    subscription: ${SUBSCRIPTION_SERVICE_URL:http://subscription-service:8080}
+    planning: ${PLANNING_SERVICE_URL:http://planning-service:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

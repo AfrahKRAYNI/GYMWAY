@@ -1,0 +1,22 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: bff-usager
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:https://localhost/auth/realms/gymway}
+          jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8080/auth/realms/gymway/protocol/openid-connect/certs}
+
+gymway:
+  services:
+    user: ${USER_SERVICE_URL:http://user-service:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
