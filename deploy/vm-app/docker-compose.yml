@@ -70,6 +70,10 @@ services:
     <<: *spring-service
     image: gymway/planning-service
     build: { context: ../.., args: { MODULE: services/planning-service } }
+    environment:
+      <<: *spring-env
+      DB_URL: jdbc:postgresql://${INFRA_HOST}:5432/planning_db
+      TZ: Europe/Paris
 
   gym-service:
     <<: *spring-service
