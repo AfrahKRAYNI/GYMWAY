@@ -1,0 +1,88 @@
+x-spring-service: &spring-service
+  restart: unless-stopped
+  environment: &spring-env
+    OIDC_ISSUER_URI: ${PUBLIC_URL}/auth/realms/gymway
+    OIDC_JWK_SET_URI: http://${INFRA_HOST}:8080/auth/realms/gymway/protocol/openid-connect/certs
+    RABBITMQ_HOST: ${INFRA_HOST}
+    RABBITMQ_USER: ${RABBITMQ_USER}
+    RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    DB_USER: ${POSTGRES_USER}
+    DB_PASSWORD: ${POSTGRES_PASSWORD}
+
+services:
+
+  traefik:
+    image: traefik:v3.1
+    restart: unless-stopped
+    volumes:
+      - ./traefik:/etc/traefik:ro
+    ports:
+      - "443:443"
+      - "8883:8883"
+
+  ihm:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ./ihm:/usr/share/nginx/html:ro
+
+
+  bff-usager:
+    <<: *spring-service
+    image: ghcr.io/afrahkrayni/gymway-bff-usager:latest
+    environment:
+      <<: *spring-env
+      USER_SERVICE_URL: http://user-service:8080
+
+  bff-pro:
+    <<: *spring-service
+    image: ghcr.io/afrahkrayni/gymway-bff-pro:latest
+
+  bff-scanner:
+    <<: *spring-service
+    image: ghcr.io/afrahkrayni/gymway-bff-scanner:latest
+
+
+  user-service:
+    <<: *spring-service
+    image: ghcr.io/afrahkrayni/gymway-user-service:latest
+    environment:
+      <<: *spring-env
+      DB_URL: jdbc:postgresql://${INFRA_HOST}:5432/user_db
+      KEYCLOAK_URL: http://${INFRA_HOST}:8080/auth
+      KEYCLOAK_REALM: gymway
+      KEYCLOAK_CLIENT_ID: user-service
+      KEYCLOAK_CLIENT_SECRET: ${USER_SERVICE_CLIENT_SECRET}
+      KEYCLOAK_FRONT_CLIENT_ID: gymway-front
+
+  subscription-service:
+    <<: *spring-service
+    image: ghcr.io/afrahkrayni/gymway-subscription-service:latest
+    environment:
+      <<: *spring-env
+      DB_URL: jdbc:postgresql://${INFRA_HOST}:5432/subscription_db
+
+  planning-service:
+    <<: *spring-service
+    image: ghcr.io/afrahkrayni/gymway-planning-service:latest
+    environment:
+      <<: *spring-env
+      DB_URL: jdbc:postgresql://${INFRA_HOST}:5432/planning_db
+
+  gym-service:
+    <<: *spring-service
+    image: ghcr.io/afrahkrayni/gymway-gym-service:latest
+    environment:
+      <<: *spring-env
+      DB_URL: jdbc:postgresql://${INFRA_HOST}:5432/gym_db
+
+  access-service:
+    <<: *spring-service
+    image: ghcr.io/afrahkrayni/gymway-access-service:latest
+    environment:
+      <<: *spring-env
+      DB_URL: jdbc:postgresql://${INFRA_HOST}:5432/access_db
+
+  notification-service:
+    <<: *spring-service
+    image: ghcr.io/afrahkrayni/gymway-notification-service:latest
