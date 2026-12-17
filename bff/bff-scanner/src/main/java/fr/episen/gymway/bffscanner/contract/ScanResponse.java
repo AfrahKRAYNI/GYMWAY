@@ -1,17 +1,12 @@
 package fr.episen.gymway.bffscanner.contract;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
-import java.time.Instant;
+public record ScanResponse(String scanId, ScanResult result, DenyReason reason) {
 
-@JsonInclude(JsonInclude.Include.NON_NULL)
-public record ScanResponse(String requestId, String scannerId, AccessDecision decision,
-                           DenyReason reason, SlotType slotType, Instant respondedAt) {
-
-    public static ScanResponse granted(ScanRequest req, SlotType slotType) {
-        return new ScanResponse(req.requestId(), req.scannerId(), AccessDecision.GRANTED, null, slotType, Instant.now());
+    public static ScanResponse granted(String scanId) {
+        return new ScanResponse(scanId, ScanResult.GRANTED, null);
     }
 
-    public static ScanResponse denied(ScanRequest req, DenyReason reason) {
-        return new ScanResponse(req.requestId(), req.scannerId(), AccessDecision.DENIED, reason, null, Instant.now());
+    public static ScanResponse denied(String scanId, DenyReason reason) {
+        return new ScanResponse(scanId, ScanResult.DENIED, reason);
     }
 }

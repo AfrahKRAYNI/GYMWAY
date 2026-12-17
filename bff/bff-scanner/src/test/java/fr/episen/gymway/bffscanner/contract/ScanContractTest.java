@@ -4,45 +4,39 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
 class ScanContractTest {
 
-    private final ObjectMapper mapper = JsonMapper.builder()
-            .findAndAddModules()
-            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-            .build();
+    private final ObjectMapper mapper = JsonMapper.builder().findAndAddModules().build();
 
     @Test
     void deserializeRequest() throws Exception {
         String json = """
-            {"requestId":"r-1","scannerId":"salle1-entree","qrCode":"abc","scannedAt":"2026-12-16T15:50:00Z"}
+            {"scanId":"s-1","token":"abc","scannedAt":"2026-12-17T10:00:00+01:00"}
             """;
         ScanRequest req = mapper.readValue(json, ScanRequest.class);
-        assertEquals("r-1", req.requestId());
-        assertEquals("salle1-entree", req.scannerId());
-        assertEquals(Instant.parse("2026-12-16T15:50:00Z"), req.scannedAt());
+        assertEquals("s-1", req.scanId());
+        assertEquals("abc", req.token());
+        assertEquals(Instant.parse("2026-12-17T09:00:00Z"), req.scannedAt().toInstant());
     }
 
     @Test
-    void deniedResponseHasReasonAndNoSlotType() throws Exception {
-        var req = new ScanRequest("r-1", "salle1-entree", "abc", Instant.now());
-        JsonNode node = mapper.readTree(mapper.writeValueAsString(ScanResponse.denied(req, DenyReason.NO_RESERVATION)));
-        assertEquals("DENIED", node.get("decision").asText());
-        assertEquals("NO_RESERVATION", node.get("reason").asText());
-        assertEquals("r-1", node.get("requestId").asText());
-        assertFalse(node.has("slotType"));
+    void deniedResponseCarriesReason() throws Exception {
+        JsonNode node = mapper.readTree(
+                mapper.writeValueAsString(ScanResponse.denied("s-1", DenyReason.NO_CURRENT_BOOKING)));
+        assertEquals("s-1", node.get("scanId").asText());
+        assertEquals("DENIED", node.get("result").asText());
+        assertEquals("NO_CURRENT_BOOKING", node.get("reason").asText());
     }
 
     @Test
-    void grantedResponseHasSlotTypeAndNoReason() throws Exception {
-        var req = new ScanRequest("r-2", "salle1-entree", "abc", Instant.now());
-        JsonNode node = mapper.readTree(mapper.writeValueAsString(ScanResponse.granted(req, SlotType.COURSE)));
-        assertEquals("GRANTED", node.get("decision").asText());
-        assertEquals("COURSE", node.get("slotType").asText());
-        assertFalse(node.has("reason"));
+    void grantedResponseHasNullReason() throws Exception {
+        JsonNode node = mapper.readTree(mapper.writeValueAsString(ScanResponse.granted("s-2")));
+        assertEquals("GRANTED", node.get("result").asText());
+        assertTrue(node.has("reason"));
+        assertTrue(node.get("reason").isNull());
     }
 }

@@ -1,5 +1,5 @@
 package fr.episen.gymway.bffscanner.contract;
 
-import java.time.Instant;
+import java.time.OffsetDateTime;
 
-public record ScanRequest(String requestId, String scannerId, String qrCode, Instant scannedAt) {}
+public record ScanRequest(String scanId, String token, OffsetDateTime scannedAt) {}
