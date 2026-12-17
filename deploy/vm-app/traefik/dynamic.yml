@@ -1,0 +1,59 @@
+http:
+  routers:
+    keycloak:
+      rule: "PathPrefix(`/auth`)"
+      entryPoints: [websecure]
+      service: keycloak
+      tls: {}
+
+    bff-usager:
+      rule: "PathPrefix(`/api/usager`)"
+      entryPoints: [websecure]
+      service: bff-usager
+      tls: {}
+
+    bff-pro:
+      rule: "PathPrefix(`/api/pro`) || PathPrefix(`/ws`)"
+      entryPoints: [websecure]
+      service: bff-pro
+      tls: {}
+
+    ihm:
+      rule: "PathPrefix(`/`)"
+      priority: 1          
+      entryPoints: [websecure]
+      service: ihm
+      tls: {}
+
+  services:
+    keycloak:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.50.10:8080"
+    bff-usager:
+      loadBalancer:
+        servers:
+          - url: "http://bff-usager:8080"
+    bff-pro:
+      loadBalancer:
+        servers:
+          - url: "http://bff-pro:8080"
+    ihm:
+      loadBalancer:
+        servers:
+          - url: "http://ihm:80"
+
+tcp:
+  routers:
+    
+    mqtt:
+      rule: "HostSNI(`*`)"
+      entryPoints: [mqtts]
+      service: rabbitmq-mqtt
+      tls: {}
+
+  services:
+    rabbitmq-mqtt:
+      loadBalancer:
+        servers:
+          - address: "192.168.50.10:1883"
