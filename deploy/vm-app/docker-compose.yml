@@ -1,4 +1,3 @@
-
 x-spring-service: &spring-service
   restart: unless-stopped
   environment: &spring-env
@@ -11,7 +10,6 @@ x-spring-service: &spring-service
     DB_PASSWORD: ${POSTGRES_PASSWORD}
 
 services:
-
 
   traefik:
     image: traefik:v3.1
@@ -28,30 +26,26 @@ services:
     volumes:
       - ./ihm:/usr/share/nginx/html:ro
 
- 
+
   bff-usager:
     <<: *spring-service
-    image: gymway/bff-usager
-    build: { context: ../.., args: { MODULE: bff/bff-usager } }
+    image: ghcr.io/afrahkrayni/gymway-bff-usager:latest
     environment:
       <<: *spring-env
       USER_SERVICE_URL: http://user-service:8080
 
   bff-pro:
     <<: *spring-service
-    image: gymway/bff-pro
-    build: { context: ../.., args: { MODULE: bff/bff-pro } }
+    image: ghcr.io/afrahkrayni/gymway-bff-pro:latest
 
   bff-scanner:
     <<: *spring-service
-    image: gymway/bff-scanner
-    build: { context: ../.., args: { MODULE: bff/bff-scanner } }
+    image: ghcr.io/afrahkrayni/gymway-bff-scanner:latest
 
 
   user-service:
     <<: *spring-service
-    image: gymway/user-service
-    build: { context: ../.., args: { MODULE: services/user-service } }
+    image: ghcr.io/afrahkrayni/gymway-user-service:latest
     environment:
       <<: *spring-env
       DB_URL: jdbc:postgresql://${INFRA_HOST}:5432/user_db
@@ -63,13 +57,14 @@ services:
 
   subscription-service:
     <<: *spring-service
-    image: gymway/subscription-service
-    build: { context: ../.., args: { MODULE: services/subscription-service } }
+    image: ghcr.io/afrahkrayni/gymway-subscription-service:latest
+    environment:
+      <<: *spring-env
+      DB_URL: jdbc:postgresql://${INFRA_HOST}:5432/subscription_db
 
   planning-service:
     <<: *spring-service
-    image: gymway/planning-service
-    build: { context: ../.., args: { MODULE: services/planning-service } }
+    image: ghcr.io/afrahkrayni/gymway-planning-service:latest
     environment:
       <<: *spring-env
       DB_URL: jdbc:postgresql://${INFRA_HOST}:5432/planning_db
@@ -77,15 +72,18 @@ services:
 
   gym-service:
     <<: *spring-service
-    image: gymway/gym-service
-    build: { context: ../.., args: { MODULE: services/gym-service } }
+    image: ghcr.io/afrahkrayni/gymway-gym-service:latest
+    environment:
+      <<: *spring-env
+      DB_URL: jdbc:postgresql://${INFRA_HOST}:5432/gym_db
 
   access-service:
     <<: *spring-service
-    image: gymway/access-service
-    build: { context: ../.., args: { MODULE: services/access-service } }
+    image: ghcr.io/afrahkrayni/gymway-access-service:latest
+    environment:
+      <<: *spring-env
+      DB_URL: jdbc:postgresql://${INFRA_HOST}:5432/access_db
 
   notification-service:
     <<: *spring-service
-    image: gymway/notification-service
-    build: { context: ../.., args: { MODULE: services/notification-service } }
+    image: ghcr.io/afrahkrayni/gymway-notification-service:latest
