@@ -1,13 +1,12 @@
 package fr.episen.gymway.planning.controller;
 
-import fr.episen.gymway.planning.config.RabbitConfig;
-import fr.episen.gymway.planning.dto.DemandeBooking;
-import fr.episen.gymway.planning.event.ReservationCreatedEvent;
-import fr.episen.gymway.planning.model.Booking;
-import fr.episen.gymway.planning.model.BookingStatus;
-import fr.episen.gymway.planning.model.Session;
-import fr.episen.gymway.planning.repository.BookingRepository;
-import fr.episen.gymway.planning.repository.SessionRepository;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpException;
@@ -23,12 +22,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Instant;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import fr.episen.gymway.planning.config.RabbitConfig;
+import fr.episen.gymway.planning.dto.DemandeBooking;
+import fr.episen.gymway.planning.event.ReservationCreatedEvent;
+import fr.episen.gymway.planning.model.Booking;
+import fr.episen.gymway.planning.model.BookingStatus;
+import fr.episen.gymway.planning.model.Session;
+import fr.episen.gymway.planning.repository.BookingRepository;
+import fr.episen.gymway.planning.repository.SessionRepository;
 
 @RestController
 public class BookingController {
@@ -100,10 +101,13 @@ public class BookingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(reponse);
     }
 
-    @GetMapping("/bookings/current")
-    public Map<String, Object> reservationEnCours(@RequestParam UUID userId, @RequestParam UUID gymId) {
-        Instant maintenant = Instant.now();
-        boolean trouve = false;
+        @GetMapping("/bookings/current")
+    public ResponseEntity<Void> reservationEnCours(@RequestParam UUID userId, @RequestParam UUID gymId,
+                                                   @RequestParam(required = false) Instant at) {
+        Instant moment = at;
+        if (moment == null) {
+            moment = Instant.now();
+        }
 
         List<Booking> reservations = bookingRepository.findByUserIdAndStatus(userId, BookingStatus.CONFIRMED);
         for (Booking reservation : reservations) {
@@ -113,17 +117,13 @@ public class BookingController {
                 Instant ouverture = seance.getStartAt().minusSeconds(15 * 60);
 
                 boolean bonneSalle = seance.getGymId().equals(gymId);
-                boolean bonCreneau = maintenant.isAfter(ouverture) && maintenant.isBefore(seance.getEndAt());
+                boolean bonCreneau = moment.isAfter(ouverture) && moment.isBefore(seance.getEndAt());
                 if (bonneSalle && bonCreneau) {
-                    trouve = true;
-                    break;
+                    return ResponseEntity.ok().build();
                 }
             }
         }
-
-        Map<String, Object> reponse = new HashMap<>();
-        reponse.put("currentBooking", trouve);
-        return reponse;
+        return ResponseEntity.notFound().build();
     }
 
     private ResponseEntity<Map<String, Object>> erreur(HttpStatus statut, String code, String message) {
