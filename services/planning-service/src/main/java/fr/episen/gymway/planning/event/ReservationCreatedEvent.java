@@ -1,11 +1,13 @@
 package fr.episen.gymway.planning.event;
 
+import java.time.Instant;
+import java.util.UUID;
 
 public class ReservationCreatedEvent {
 
-    public Long reservationId;
-    public Long coursId;
-    public Long coachId;
-    public String userId;
-    public String dateCours;   
+   public UUID bookingId;
+    public UUID sessionId;
+    public UUID coachId;
+    public UUID userId;
+    public Instant startAt;   
 }
