@@ -14,6 +14,7 @@ spring:
 gymway:
   services:
     user: ${USER_SERVICE_URL:http://user-service:8080}
+    access: ${ACCESS_SERVICE_URL:http://access-service:8080}
 
 management:
   endpoints:
