@@ -21,10 +21,8 @@ services:
       - "8883:8883"
 
   ihm:
-    image: nginx:1.27-alpine
+    image: ghcr.io/afrahkrayni/gymway-ihm:latest
     restart: unless-stopped
-    volumes:
-      - ./ihm:/usr/share/nginx/html:ro
 
 
   bff-usager:
