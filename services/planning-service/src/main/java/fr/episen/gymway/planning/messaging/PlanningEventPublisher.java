@@ -10,6 +10,7 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import fr.episen.gymway.planning.event.BookingCreated;
+import fr.episen.gymway.planning.event.SessionEmptyAlert;
 
 @Component
 public class PlanningEventPublisher {
@@ -33,6 +34,16 @@ public class PlanningEventPublisher {
                     event.bookingId(), event.sessionId());
         } catch (AmqpException e) {
             log.error("booking.created non publié pour la réservation {}", event.bookingId(), e);
+        }
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onSessionEmptyAlert(SessionEmptyAlert event) {
+        try {
+            rabbitTemplate.convertAndSend(exchange, SessionEmptyAlert.TYPE, event);
+            log.info("session.empty-alert publié pour la séance {}", event.sessionId());
+        } catch (AmqpException e) {
+            log.error("session.empty-alert non publié pour la séance {}", event.sessionId(), e);
         }
     }
 }
