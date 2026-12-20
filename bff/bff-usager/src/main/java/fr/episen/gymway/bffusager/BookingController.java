@@ -1,5 +1,9 @@
 package fr.episen.gymway.bffusager;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -13,10 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestClient;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/usager")
@@ -66,17 +66,24 @@ public class BookingController {
             .retrieve()
             .body(Map[].class);
 
-        boolean seanceDansLaSalle = false;
+                Map seanceChoisie = null;
         if (seances != null) {
             for (Map seance : seances) {
                 if (sessionId.equals(seance.get("id"))) {
-                    seanceDansLaSalle = true;
-                    break;
+                    seanceChoisie = seance;
                 }
             }
         }
-        if (!seanceDansLaSalle) {
+        if (seanceChoisie == null) {
             return erreur(HttpStatus.NOT_FOUND, "SESSION_NOT_FOUND", "Seance introuvable dans cette salle");
+        }
+
+        String typeSeance = (String) seanceChoisie.get("type");
+        int statutCouverture = subscriptionService.get()
+            .uri("/subscriptions/active?userId={u}&gymId={g}&service={s}", userId, gymId, typeSeance)
+            .exchange((request, response) -> response.getStatusCode().value());
+        if (statutCouverture == 404) {
+            return erreur(HttpStatus.FORBIDDEN, "SERVICE_NOT_COVERED", "Votre formule ne comprend pas ce type de seance");
         }
 
         Map<String, String> corps = new HashMap<>();
