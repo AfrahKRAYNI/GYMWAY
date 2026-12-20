@@ -4,7 +4,19 @@ server:
 spring:
   application:
     name: access-service
-
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/access_db}
+    username: ${DB_USER:gymway}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate.jdbc.time_zone: UTC
+gymway:
+  qr:
+    ttl-seconds: 300
 management:
   endpoints:
     web:
