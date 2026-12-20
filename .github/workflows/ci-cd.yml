@@ -14,13 +14,20 @@ jobs:
     name: Compilation et tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
       - run: mvn -B verify
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ihm/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: ihm
 
   images:
     name: Image ${{ matrix.name }}
@@ -33,17 +40,18 @@ jobs:
     strategy:
       matrix:
         include:
-          - { name: bff-usager, module: bff/bff-usager }
-          - { name: bff-pro, module: bff/bff-pro }
-          - { name: bff-scanner, module: bff/bff-scanner }
-          - { name: user-service, module: services/user-service }
-          - { name: subscription-service, module: services/subscription-service }
-          - { name: planning-service, module: services/planning-service }
-          - { name: gym-service, module: services/gym-service }
-          - { name: access-service, module: services/access-service }
-          - { name: notification-service, module: services/notification-service }
+          - { name: bff-usager, module: bff/bff-usager, context: ., file: Dockerfile }
+          - { name: bff-pro, module: bff/bff-pro, context: ., file: Dockerfile }
+          - { name: bff-scanner, module: bff/bff-scanner, context: ., file: Dockerfile }
+          - { name: user-service, module: services/user-service, context: ., file: Dockerfile }
+          - { name: subscription-service, module: services/subscription-service, context: ., file: Dockerfile }
+          - { name: planning-service, module: services/planning-service, context: ., file: Dockerfile }
+          - { name: gym-service, module: services/gym-service, context: ., file: Dockerfile }
+          - { name: access-service, module: services/access-service, context: ., file: Dockerfile }
+          - { name: notification-service, module: services/notification-service, context: ., file: Dockerfile }
+          - { name: ihm, module: ihm, context: ihm, file: ihm/Dockerfile }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - id: owner
         run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
@@ -54,7 +62,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
           build-args: MODULE=${{ matrix.module }}
           push: true
           tags: |
