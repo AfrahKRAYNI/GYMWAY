@@ -7,8 +7,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -31,7 +29,6 @@ import fr.episen.gymway.planning.repository.SessionRepository;
 @RestController
 public class BookingController {
 
-    private static final Logger log = LoggerFactory.getLogger(BookingController.class);
 
     @Autowired
     private SessionRepository sessionRepository;
