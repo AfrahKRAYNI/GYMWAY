@@ -112,3 +112,37 @@ dl {
 dt {
   font-weight: 600;
 }
+
+.notifications {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notification {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #2563eb;
+  border-radius: 4px;
+  background: #eff4ff;
+}
+
+.notification.alerte {
+  border-left-color: #d97706;
+  background: #fff7ed;
+}
+
+.notification div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.notification time {
+  color: #52606d;
+  font-size: 0.85rem;
+}
+
+.notification p {
+  margin: 0.25rem 0 0;
+}
