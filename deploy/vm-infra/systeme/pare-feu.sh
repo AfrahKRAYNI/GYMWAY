@@ -13,6 +13,7 @@ ufw allow from "$APP" to any port 5432 proto tcp comment 'PostgreSQL depuis gymw
 ufw allow from "$KEYCLOAK_DOCKER" to any port 5432 proto tcp comment 'PostgreSQL depuis Keycloak'
 ufw allow from "$APP" to any port 5672 proto tcp comment 'AMQP depuis gymway-app'
 ufw allow from "$APP" to any port 1883 proto tcp comment 'MQTT depuis Traefik'
+ufw allow from "$APP" to any port 8080 proto tcp comment 'Keycloak depuis gymway-app'
 ufw allow from "$GATEWAY" to any port 15672 proto tcp comment 'Admin RabbitMQ depuis la gateway'
 ufw --force enable
 ufw status verbose

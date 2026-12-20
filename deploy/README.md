@@ -75,7 +75,7 @@ echo "listen_addresses = 'localhost,192.168.50.10'" | sudo tee $PG_CONF/conf.d/g
 cat postgres/pg_hba-gymway.conf | sudo tee -a $PG_CONF/pg_hba.conf
 sudo systemctl restart postgresql
 sudo -u postgres psql -c "CREATE USER gymway WITH PASSWORD '<mdp>';"
-sudo -u postgres psql -f postgres/init.sql
+sudo -u postgres psql < postgres/init.sql
 for db in keycloak_db user_db subscription_db planning_db gym_db access_db; do
   sudo -u postgres psql -c "ALTER DATABASE $db OWNER TO gymway;"
 done
@@ -96,6 +96,8 @@ nano .env                          # voir la liste des variables plus bas
 docker compose up -d
 ```
 
+Une fois Keycloak démarré, régénérer le secret du client `user-service` (celui du fichier `gymway-realm.json` est public) : console Keycloak, realm `gymway`, Clients, `user-service`, onglet Credentials, Regenerate. Reporter la nouvelle valeur dans `USER_SERVICE_CLIENT_SECRET` du `.env` de la VM app.
+
 Compte MQTT pour un scanner :
 
 ```bash
@@ -105,13 +107,23 @@ sudo rabbitmqctl set_permissions -p / scanner-salle1 '^(amq\.topic|mqtt-subscrip
 
 ## App
 
-Depuis `~/vm-app` :
+Les images sont construites par GitHub Actions à chaque fusion dans `main` et publiées sur `ghcr.io`. La VM ne compile rien : elle télécharge les images toutes les 5 minutes et redémarre les services qui ont changé.
+
+Depuis `~/gymway/deploy/vm-app` (il suffit de `docker-compose.yml`, `.env` et du dossier `traefik`) :
 
 ```bash
 sudo apt install -y docker.io docker-compose-v2
 sudo usermod -aG docker $USER      # se reconnecter ensuite
 nano .env
-docker compose up -d --build       # le premier build est long
+docker compose pull && docker compose up -d
+```
+
+Mise à jour automatique : copier `gymway-deploy.service` et `gymway-deploy.timer` dans `/etc/systemd/system/`, puis :
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now gymway-deploy.timer
+journalctl -u gymway-deploy -n 20 --no-pager    # pour voir les derniers déploiements
 ```
 
 ## Fichiers .env
