@@ -146,3 +146,10 @@ dt {
 .notification p {
   margin: 0.25rem 0 0;
 }
+.formule {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #e5e7eb;
+}
