@@ -9,10 +9,8 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.amqp.AmqpException;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,9 +20,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import fr.episen.gymway.planning.config.RabbitConfig;
 import fr.episen.gymway.planning.dto.DemandeBooking;
-import fr.episen.gymway.planning.event.ReservationCreatedEvent;
+import fr.episen.gymway.planning.event.BookingCreated;
 import fr.episen.gymway.planning.model.Booking;
 import fr.episen.gymway.planning.model.BookingStatus;
 import fr.episen.gymway.planning.model.Session;
@@ -43,10 +40,7 @@ public class BookingController {
     private BookingRepository bookingRepository;
 
     @Autowired
-    private RabbitTemplate rabbitTemplate;
-
-    @Value("${gymway.events.exchange}")
-    private String exchange;
+private ApplicationEventPublisher events;
 
     @PostMapping("/bookings")
     @Transactional
@@ -78,22 +72,19 @@ public class BookingController {
         Booking reservation = bookingRepository.save(new Booking(demande.sessionId, demande.userId));
         Session seanceAJour = sessionRepository.findById(demande.sessionId).get();
 
-        ReservationCreatedEvent evenement = new ReservationCreatedEvent();
-        evenement.bookingId = reservation.getId();
-        evenement.sessionId = seanceAJour.getId();
-        evenement.coachId = seanceAJour.getCoachId();
-        evenement.userId = demande.userId;
-        evenement.startAt = seanceAJour.getStartAt();
-        evenement.gymId = seanceAJour.getGymId();
-        evenement.title = seanceAJour.getTitle();
-        evenement.bookedCount = seanceAJour.getBookedCount();
-        evenement.capacity = seanceAJour.getCapacity();
-
-        try {
-            rabbitTemplate.convertAndSend(exchange, RabbitConfig.ROUTING_KEY_RESERVATION, evenement);
-        } catch (AmqpException e) {
-            log.error("Impossible de publier reservation.created pour la reservation {}", reservation.getId(), e);
-        }
+        events.publishEvent(new BookingCreated(
+        UUID.randomUUID(),            // eventId
+        BookingCreated.TYPE,          // type = "booking.created"
+        Instant.now(),                // occurredAt
+        reservation.getId(),          // bookingId
+        seanceAJour.getId(),          // sessionId
+        seanceAJour.getGymId(),       // gymId
+        demande.userId,               // userId
+        seanceAJour.getCoachId(),     // coachId
+        seanceAJour.getTitle(),       // title
+        seanceAJour.getStartAt(),     // start
+        seanceAJour.getBookedCount(), // bookedCount
+        seanceAJour.getCapacity()));  // capacity
 
         Map<String, Object> reponse = new HashMap<>();
         reponse.put("bookingId", reservation.getId());

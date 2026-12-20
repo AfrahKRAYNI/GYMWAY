@@ -11,7 +11,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Configuration
 public class RabbitConfig {
 
-    public static final String ROUTING_KEY_RESERVATION = "reservation.created";
 
     
     @Bean
