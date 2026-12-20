@@ -6,7 +6,9 @@ ARG MODULE
 WORKDIR /src
 COPY . .
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -q -B -pl ${MODULE} -am package -DskipTests \
+    mvn -q -B -Daether.transport.http.retryHandler.count=6 \
+        -Daether.transport.http.retryHandler.interval=10000 \
+        -pl ${MODULE} -am package -DskipTests \
  && cp ${MODULE}/target/*.jar /app.jar
 
 FROM eclipse-temurin:21-jre

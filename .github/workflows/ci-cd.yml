@@ -38,6 +38,7 @@ jobs:
       contents: read
       packages: write
     strategy:
+      max-parallel: 3
       matrix:
         include:
           - { name: bff-usager, module: bff/bff-usager, context: ., file: Dockerfile }
