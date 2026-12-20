@@ -3,6 +3,7 @@ import keycloak, { hasAnyRole } from './keycloak'
 import RequireAuth from './RequireAuth'
 import Accueil from './usager/Accueil'
 import Abonnement from './usager/Abonnement'
+import Planning from './usager/Planning'
 import PortailPro from './pro/PortailPro'
 
 const ROLES_PRO = ['coach', 'trainer', 'physio']
@@ -15,6 +16,7 @@ export default function App() {
         <nav>
           <NavLink to="/" end>Accueil</NavLink>
               {keycloak.authenticated && <NavLink to="/abonnement">Mon abonnement</NavLink>}
+              {keycloak.authenticated && <NavLink to="/planning">Planning</NavLink>}
           {hasAnyRole(...ROLES_PRO) && <NavLink to="/pro">Portail pro</NavLink>}
         </nav>
         <div className="compte">
@@ -31,11 +33,19 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/" element={<Accueil />} />
-                    <Route
+            <Route
             path="/abonnement"
             element={
               <RequireAuth>
                 <Abonnement />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/planning"
+            element={
+              <RequireAuth>
+                <Planning />
               </RequireAuth>
             }
           />
