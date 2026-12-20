@@ -4,6 +4,26 @@ server:
 spring:
   application:
     name: bff-pro
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:https://localhost/auth/realms/gymway}
+          jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8080/auth/realms/gymway/protocol/openid-connect/certs}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:gymway}
+    password: ${RABBITMQ_PASSWORD:gymway}
+    listener:
+      simple:
+        default-requeue-rejected: false
+
+gymway:
+  events:
+    exchange: gymway.events
+  ws:
+    allowed-origins: ${WS_ALLOWED_ORIGINS:*}
 
 management:
   endpoints:
