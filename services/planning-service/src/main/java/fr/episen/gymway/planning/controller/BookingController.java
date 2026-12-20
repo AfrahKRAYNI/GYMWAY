@@ -84,6 +84,10 @@ public class BookingController {
         evenement.coachId = seanceAJour.getCoachId();
         evenement.userId = demande.userId;
         evenement.startAt = seanceAJour.getStartAt();
+        evenement.gymId = seanceAJour.getGymId();
+        evenement.title = seanceAJour.getTitle();
+        evenement.bookedCount = seanceAJour.getBookedCount();
+        evenement.capacity = seanceAJour.getCapacity();
 
         try {
             rabbitTemplate.convertAndSend(exchange, RabbitConfig.ROUTING_KEY_RESERVATION, evenement);
