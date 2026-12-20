@@ -21,6 +21,14 @@ jobs:
           java-version: '21'
           cache: maven
       - run: mvn -B verify
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: jars
+          path: |
+            bff/*/target/*.jar
+            services/*/target/*.jar
+          retention-days: 1
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -38,20 +46,25 @@ jobs:
       contents: read
       packages: write
     strategy:
+      fail-fast: false
       matrix:
         include:
-          - { name: bff-usager, module: bff/bff-usager, context: ., file: Dockerfile }
-          - { name: bff-pro, module: bff/bff-pro, context: ., file: Dockerfile }
-          - { name: bff-scanner, module: bff/bff-scanner, context: ., file: Dockerfile }
-          - { name: user-service, module: services/user-service, context: ., file: Dockerfile }
-          - { name: subscription-service, module: services/subscription-service, context: ., file: Dockerfile }
-          - { name: planning-service, module: services/planning-service, context: ., file: Dockerfile }
-          - { name: gym-service, module: services/gym-service, context: ., file: Dockerfile }
-          - { name: access-service, module: services/access-service, context: ., file: Dockerfile }
-          - { name: notification-service, module: services/notification-service, context: ., file: Dockerfile }
-          - { name: ihm, module: ihm, context: ihm, file: ihm/Dockerfile }
+          - { name: bff-usager, context: bff/bff-usager/target, file: Dockerfile.runtime }
+          - { name: bff-pro, context: bff/bff-pro/target, file: Dockerfile.runtime }
+          - { name: bff-scanner, context: bff/bff-scanner/target, file: Dockerfile.runtime }
+          - { name: user-service, context: services/user-service/target, file: Dockerfile.runtime }
+          - { name: subscription-service, context: services/subscription-service/target, file: Dockerfile.runtime }
+          - { name: planning-service, context: services/planning-service/target, file: Dockerfile.runtime }
+          - { name: gym-service, context: services/gym-service/target, file: Dockerfile.runtime }
+          - { name: access-service, context: services/access-service/target, file: Dockerfile.runtime }
+          - { name: notification-service, context: services/notification-service/target, file: Dockerfile.runtime }
+          - { name: ihm, context: ihm, file: ihm/Dockerfile }
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        if: matrix.name != 'ihm'
+        with:
+          name: jars
       - id: owner
         run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
@@ -64,11 +77,8 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
-          build-args: MODULE=${{ matrix.module }}
           push: true
           tags: |
             ghcr.io/${{ steps.owner.outputs.name }}/gymway-${{ matrix.name }}:latest
             ghcr.io/${{ steps.owner.outputs.name }}/gymway-${{ matrix.name }}:${{ github.sha }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
