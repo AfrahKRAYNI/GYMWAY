@@ -27,7 +27,7 @@ class PlanningEventsListenerTest {
     private final ObjectMapper objectMapper = JsonMapper.builder().findAndAddModules().build();
     /** Faux publisher : garde les notifications au lieu de les envoyer à RabbitMQ. */
     private final List<CoachNotification> sent = new ArrayList<>();
-    private final CoachNotificationPublisher publisher = new CoachNotificationPublisher(null, "test") {
+    private final CoachNotificationPublisher publisher = new CoachNotificationPublisher(null, null, "test") {
         @Override
         public void publish(CoachNotification notification) {
             sent.add(notification);
