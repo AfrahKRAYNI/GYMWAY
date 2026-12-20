@@ -2,9 +2,9 @@
 
 3 VM Ubuntu sur esx4 (dossier vSphere GymWay), reliées par le réseau privé `LAN PAAS GYMWAY sur ESX4` (vSwitch sans carte physique, isolé des autres groupes).
 
-- gymway-gateway : IP EPISEN en DHCP + 192.168.50.1. NAT 443/8883 vers l'app, sortie internet, DNS, rebond SSH.
+- gymway-gateway : IP EPISEN en DHCP + 192.168.50.1. NAT 443/8883 vers l'adresse virtuelle des VM app, sortie internet, DNS, rebond SSH.
 - gymway-infra : 192.168.50.10. PostgreSQL, RabbitMQ, Keycloak (Docker).
-- gymway-app : 192.168.50.20. Traefik, IHM, BFF, microservices (Docker).
+- gymway-app : 192.168.50.20 et gymway-app2 : 192.168.50.21. Traefik, IHM, BFF, microservices (Docker). Elles se partagent l'adresse virtuelle 192.168.50.25.
 
 ## Accès
 
@@ -126,6 +126,21 @@ sudo systemctl enable --now gymway-deploy.timer
 journalctl -u gymway-deploy -n 20 --no-pager    # pour voir les derniers déploiements
 ```
 
+## Redondance de la VM app
+
+gymway-app2 est un clone de gymway-app. keepalived leur partage l'adresse 192.168.50.25 : gymway-app la porte, gymway-app2 la reprend si Traefik ou la VM tombe. La gateway envoie le trafic vers cette adresse.
+
+Sur le clone : changer le nom (`hostnamectl`) et l'adresse (`60-gymway.yaml`), régénérer `/etc/machine-id` et les clés SSH. Puis sur les deux VM :
+
+```bash
+sudo apt install -y keepalived
+sudo cp systeme/check_traefik.sh /etc/keepalived/
+sudo cp systeme/keepalived-$(hostname).conf /etc/keepalived/keepalived.conf   # mettre le même auth_pass des deux côtés
+sudo systemctl enable --now keepalived
+```
+
+Le pare-feu des VM app doit laisser passer VRRP (protocole 112) depuis l'autre VM, et la VM infra accepte les deux adresses.
+
 ## Fichiers .env
 
 Pas versionnés. Mots de passe sans espace ni caractère spécial.
@@ -160,6 +175,6 @@ Les identifiants PostgreSQL et RabbitMQ doivent être les mêmes des deux côté
 
 Depuis un poste de l'école :
 
-- `https://<IP_GATEWAY>/` : page d'accueil (certificat auto-signé à accepter)
+- `https://<IP_GATEWAY>/` : page d'accueil (installer `deploy/pki/gymway-ca.crt` pour éviter l'alerte de certificat)
 - `https://<IP_GATEWAY>/auth/admin` : console Keycloak
- 
+- `docker compose stop traefik` sur gymway-app : le site doit continuer de répondre
