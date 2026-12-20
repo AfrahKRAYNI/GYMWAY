@@ -14,6 +14,8 @@ spring:
 gymway:
   services:
     user: ${USER_SERVICE_URL:http://user-service:8080}
+    planning: ${PLANNING_SERVICE_URL:http://planning-service:8080}
+    subscription: ${SUBSCRIPTION_SERVICE_URL:http://subscription-service:8080}
     access: ${ACCESS_SERVICE_URL:http://access-service:8080}
 
 management:

@@ -4,6 +4,24 @@ server:
 spring:
   application:
     name: planning-service
+  datasource:
+    
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/planning_db}
+    username: ${DB_USER:gymway}
+    password: ${DB_PASSWORD:gymway}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:gymway}
+    password: ${RABBITMQ_PASSWORD:gymway}
+
+gymway:
+  events:
+    exchange: gymway.events
 
 management:
   endpoints:

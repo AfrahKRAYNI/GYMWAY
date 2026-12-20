@@ -1,0 +1,20 @@
+# Pour developper planning-service sur ton PC (pas sur les VM).
+# Lancement : docker compose -f docker-compose-dev.yml up -d
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: planning_db
+      POSTGRES_USER: gymway
+      POSTGRES_PASSWORD: gymway
+    ports:
+      - "5433:5432"     # 5433 pour ne pas gener un autre PostgreSQL installe sur le PC
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: gymway
+      RABBITMQ_DEFAULT_PASS: gymway
+    ports:
+      - "5672:5672"
+      - "15672:15672"   # interface web : http://localhost:15672
