@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import keycloak from '../keycloak'
 import { api } from '../api'
 
@@ -9,6 +10,10 @@ export default function Inscription() {
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState(null)
   const [cree, setCree] = useState(null)
+
+  if (keycloak.authenticated) {
+    return <Navigate to="/" replace />
+  }
 
   const modifier = (champ) => (e) => setForm({ ...form, [champ]: e.target.value })
 
@@ -41,28 +46,28 @@ export default function Inscription() {
   }
 
   return (
-    <section className="carte">
-      <h1>Créer un compte</h1>
-      <form onSubmit={envoyer}>
-        <label>
-          Prénom
-          <input value={form.firstName} onChange={modifier('firstName')} required maxLength={100} />
-        </label>
-        <label>
-          Nom
-          <input value={form.lastName} onChange={modifier('lastName')} required maxLength={100} />
-        </label>
-        <label>
-          E-mail
-          <input type="email" value={form.email} onChange={modifier('email')} required />
-        </label>
-        <label>
-          Mot de passe (8 caractères minimum)
-          <input type="password" value={form.password} onChange={modifier('password')} required minLength={8} maxLength={128} />
-        </label>
-        {erreur && <p className="erreur">{erreur}</p>}
-        <button type="submit" disabled={envoi}>{envoi ? 'Création…' : 'Créer mon compte'}</button>
-      </form>
-    </section>
+      <section className="carte">
+        <h1>Créer un compte</h1>
+        <form onSubmit={envoyer}>
+          <label>
+            Prénom
+            <input value={form.firstName} onChange={modifier('firstName')} required maxLength={100} />
+          </label>
+          <label>
+            Nom
+            <input value={form.lastName} onChange={modifier('lastName')} required maxLength={100} />
+          </label>
+          <label>
+            E-mail
+            <input type="email" value={form.email} onChange={modifier('email')} required />
+          </label>
+          <label>
+            Mot de passe (8 caractères minimum)
+            <input type="password" value={form.password} onChange={modifier('password')} required minLength={8} maxLength={128} />
+          </label>
+          {erreur && <p className="erreur">{erreur}</p>}
+          <button type="submit" disabled={envoi}>{envoi ? 'Création…' : 'Créer mon compte'}</button>
+        </form>
+      </section>
   )
 }
