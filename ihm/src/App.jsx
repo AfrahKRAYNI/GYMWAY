@@ -6,6 +6,7 @@ import Inscription from './usager/Inscription'
 import Profil from './usager/Profil'
 import Abonnement from './usager/Abonnement'
 import Planning from './usager/Planning'
+import QrCodePage from './usager/QrCodePage'
 import PortailPro from './pro/PortailPro'
 
 const ROLES_PRO = ['coach', 'trainer', 'physio']
@@ -20,6 +21,7 @@ export default function App() {
           {keycloak.authenticated && <NavLink to="/profil">Mon profil</NavLink>}
           {keycloak.authenticated && <NavLink to="/abonnement">Mon abonnement</NavLink>}
           {keycloak.authenticated && <NavLink to="/planning">Planning</NavLink>}
+          {keycloak.authenticated && <NavLink to="/qrcode">Mon QR-Code</NavLink>}
           {hasAnyRole(...ROLES_PRO) && <NavLink to="/pro">Portail pro</NavLink>}
         </nav>
         <div className="compte">
@@ -61,6 +63,14 @@ export default function App() {
             element={
               <RequireAuth>
                 <Planning />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/qrcode"
+            element={
+              <RequireAuth>
+                <QrCodePage />
               </RequireAuth>
             }
           />
