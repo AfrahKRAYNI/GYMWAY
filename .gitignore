@@ -21,4 +21,5 @@ Thumbs.db
 .env
 !.env.example
 *.pem
-*.keydeploy/vm-app/traefik/certs/
+*.key
+deploy/vm-app/traefik/certs/
