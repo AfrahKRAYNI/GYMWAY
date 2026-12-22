@@ -6,8 +6,8 @@ import java.nio.charset.StandardCharsets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
+import org.springframework.amqp.ImmediateRequeueAmqpException;
 import org.springframework.amqp.core.Message;
-import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -16,7 +16,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.episen.gymway.bffpro.ws.CoachSessionRegistry;
 
 /**
- * Reçoit notification.coach et la pousse, telle quelle, aux WebSocket du coach concerné.
+ * Pousse une notification, telle quelle, aux WebSocket du coach concerné.
  */
 @Component
 public class CoachNotificationListener {
@@ -31,7 +31,6 @@ public class CoachNotificationListener {
         this.objectMapper = objectMapper;
     }
 
-    @RabbitListener(queues = "#{coachNotificationsQueue.name}")
     public void onMessage(Message message) {
         String payload = new String(message.getBody(), StandardCharsets.UTF_8);
 
@@ -49,11 +48,11 @@ public class CoachNotificationListener {
         }
 
         int sent = registry.sendTo(coachId, payload);
-        if (sent > 0) {
-            log.info("Notification {} transmise au coach {} ({} connexion(s))",
-                    json.path("kind").asText(), coachId, sent);
-        } else {
-            log.debug("Coach {} non connecté sur cette instance : notification non transmise", coachId);
+        if (sent == 0) {
+            // Remise dans la file : elle sera livrée à la prochaine connexion.
+            throw new ImmediateRequeueAmqpException("Coach " + coachId + " déconnecté");
         }
+        log.info("Notification {} transmise au coach {} ({} connexion(s))",
+                json.path("kind").asText(), coachId, sent);
     }
 }
