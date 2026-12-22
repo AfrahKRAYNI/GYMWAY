@@ -5,12 +5,17 @@ const LIBELLES = {
   EMPTY_SESSION: 'Séance sans inscrit',
 }
 
-function heure(instant) {
-  return new Date(instant).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+function dateHeure(instant) {
+  return new Date(instant).toLocaleString('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
 export default function PortailPro() {
-  const { notifications, connected } = useCoachNotifications()
+  const { notifications, connected, clear } = useCoachNotifications()
 
   return (
     <section className="carte">
@@ -27,12 +32,18 @@ export default function PortailPro() {
             <li key={n.eventId} className={n.kind === 'EMPTY_SESSION' ? 'notification alerte' : 'notification'}>
               <div>
                 <strong>{LIBELLES[n.kind] ?? n.kind}</strong>
-                <time>{heure(n.occurredAt)}</time>
+                <time>{dateHeure(n.occurredAt)}</time>
               </div>
               <p>{n.message}</p>
             </li>
           ))}
         </ul>
+      )}
+
+      {notifications.length > 0 && (
+        <p>
+          <button onClick={clear}>Effacer l'historique</button>
+        </p>
       )}
     </section>
   )

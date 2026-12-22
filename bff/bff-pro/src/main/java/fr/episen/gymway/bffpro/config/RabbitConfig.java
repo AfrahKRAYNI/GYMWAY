@@ -1,10 +1,7 @@
 package fr.episen.gymway.bffpro.config;
 
-import org.springframework.amqp.core.AnonymousQueue;
-import org.springframework.amqp.core.Base64UrlNamingStrategy;
-import org.springframework.amqp.core.Binding;
-import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -13,25 +10,20 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitConfig {
 
-    public static final String ROUTING_KEY_COACH = "notification.coach";
+    public static final String COACH_QUEUE_PREFIX = "notification.coach.";
+    private static final int COACH_QUEUE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+    private static final int COACH_QUEUE_MAX_LENGTH = 100;
 
     @Bean
     public TopicExchange eventsExchange(@Value("${gymway.events.exchange}") String name) {
         return new TopicExchange(name, true, false);
     }
 
-    /**
-     * Une file temporaire par instance de bff-pro (exclusive, supprimée à l'arrêt).
-     * Avec 2 VM app, chaque instance reçoit toutes les notifications
-     * et ne transmet que celles des coachs connectés chez elle.
-     */
-    @Bean
-    public Queue coachNotificationsQueue() {
-        return new AnonymousQueue(new Base64UrlNamingStrategy("bff-pro.notifications."));
-    }
-
-    @Bean
-    public Binding coachNotificationsBinding(Queue coachNotificationsQueue, TopicExchange eventsExchange) {
-        return BindingBuilder.bind(coachNotificationsQueue).to(eventsExchange).with(ROUTING_KEY_COACH);
+    // Même déclaration que dans notification-service, sinon RabbitMQ refuse la file.
+    public static Queue coachQueue(String coachId) {
+        return QueueBuilder.durable(COACH_QUEUE_PREFIX + coachId)
+                .ttl(COACH_QUEUE_TTL_MS)
+                .maxLength(COACH_QUEUE_MAX_LENGTH)
+                .build();
     }
 }

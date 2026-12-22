@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
+import org.springframework.amqp.ImmediateRequeueAmqpException;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageProperties;
 
@@ -35,12 +36,12 @@ class CoachNotificationListenerTest {
     }
 
     @Test
-    void neTransmetPasAUnAutreCoach() {
+    void coachDeconnecteRemisEnFileSansToucherLesAutres() {
         FakeWebSocketSession autre = new FakeWebSocketSession("s1", "autre-coach");
         registry.add("autre-coach", autre);
 
-        listener.onMessage(message("{\"coachId\":\"" + COACH + "\",\"kind\":\"EMPTY_SESSION\"}"));
-
+        assertThatThrownBy(() -> listener.onMessage(message("{\"coachId\":\"" + COACH + "\",\"kind\":\"EMPTY_SESSION\"}")))
+                .isInstanceOf(ImmediateRequeueAmqpException.class);
         assertThat(autre.sent()).isEmpty();
     }
 
